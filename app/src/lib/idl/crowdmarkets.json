@@ -1,0 +1,725 @@
+{
+  "address": "846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt",
+  "metadata": {
+    "name": "crowdmarkets",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "buy",
+      "docs": [
+        "Buy `shares` of `outcome` (1 = YES, 2 = NO) at the LMSR cost."
+      ],
+      "discriminator": [
+        102,
+        6,
+        61,
+        18,
+        1,
+        218,
+        235,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "docs": [
+            "Position PDA: [\"position\", market, user]. Created on first buy."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "shares",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "claim",
+      "docs": [
+        "Claim the pro-rata share of the vault for winning shares held."
+      ],
+      "discriminator": [
+        62,
+        198,
+        214,
+        193,
+        213,
+        159,
+        108,
+        210
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "docs": [
+            "Position PDA: [\"position\", market, user]. Must already exist."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_market",
+      "docs": [
+        "Create a new prediction market. The creator seeds the LMSR subsidy",
+        "(b * ln(2) lamports) into the market PDA, which acts as the SOL vault."
+      ],
+      "discriminator": [
+        103,
+        226,
+        97,
+        235,
+        200,
+        188,
+        251,
+        254
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "docs": [
+            "Market PDA: [\"market\", creator, id.to_le_bytes()].",
+            "The PDA itself holds the SOL vault (rent + subsidy + trade proceeds)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "question",
+          "type": "string"
+        },
+        {
+          "name": "end_time",
+          "type": "i64"
+        },
+        {
+          "name": "id",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "resolve",
+      "docs": [
+        "Resolve the market after `end_time`. Only the creator may call this."
+      ],
+      "discriminator": [
+        246,
+        150,
+        236,
+        206,
+        108,
+        63,
+        58,
+        10
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "creator",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "winner",
+          "type": "u8"
+        }
+      ]
+    },
+    {
+      "name": "sell",
+      "docs": [
+        "Sell `shares` of `outcome` back to the market at the LMSR refund."
+      ],
+      "discriminator": [
+        51,
+        230,
+        133,
+        164,
+        1,
+        127,
+        131,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "position",
+          "docs": [
+            "Position PDA: [\"position\", market, user]. Must already exist."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  111,
+                  115,
+                  105,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "user"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "writable": true,
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "outcome",
+          "type": "u8"
+        },
+        {
+          "name": "shares",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    },
+    {
+      "name": "Position",
+      "discriminator": [
+        170,
+        188,
+        143,
+        228,
+        122,
+        64,
+        247,
+        208
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "Claimed",
+      "discriminator": [
+        217,
+        192,
+        123,
+        72,
+        108,
+        150,
+        248,
+        33
+      ]
+    },
+    {
+      "name": "MarketCreated",
+      "discriminator": [
+        88,
+        184,
+        130,
+        231,
+        226,
+        84,
+        6,
+        58
+      ]
+    },
+    {
+      "name": "MarketResolved",
+      "discriminator": [
+        89,
+        67,
+        230,
+        95,
+        143,
+        106,
+        199,
+        202
+      ]
+    },
+    {
+      "name": "Trade",
+      "discriminator": [
+        24,
+        254,
+        218,
+        152,
+        253,
+        43,
+        18,
+        81
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidOutcome",
+      "msg": "Outcome must be 1 (YES) or 2 (NO)"
+    },
+    {
+      "code": 6001,
+      "name": "ZeroShares",
+      "msg": "Shares must be greater than zero"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidQuestion",
+      "msg": "Question must be non-empty and at most 200 characters"
+    },
+    {
+      "code": 6003,
+      "name": "EndTimeInPast",
+      "msg": "end_time must be in the future"
+    },
+    {
+      "code": 6004,
+      "name": "MarketEnded",
+      "msg": "Market trading has ended"
+    },
+    {
+      "code": 6005,
+      "name": "MarketResolved",
+      "msg": "Market is already resolved"
+    },
+    {
+      "code": 6006,
+      "name": "MarketNotResolved",
+      "msg": "Market has not been resolved yet"
+    },
+    {
+      "code": 6007,
+      "name": "ResolveTooEarly",
+      "msg": "Market cannot be resolved before end_time"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidWinner",
+      "msg": "Winner must be 1 (YES) or 2 (NO)"
+    },
+    {
+      "code": 6009,
+      "name": "InsufficientShares",
+      "msg": "Not enough shares held to sell"
+    },
+    {
+      "code": 6010,
+      "name": "AlreadyClaimed",
+      "msg": "Position already claimed (no shares left)"
+    },
+    {
+      "code": 6011,
+      "name": "ArithmeticError",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6012,
+      "name": "NoWinningShares",
+      "msg": "No winning shares exist for this market"
+    }
+  ],
+  "types": [
+    {
+      "name": "Claimed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "docs": [
+              "Creator of the market; the only account that may resolve it."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "question",
+            "docs": [
+              "The prediction question (max 200 chars; space reserved for 800 bytes",
+              "so 200 multi-byte UTF-8 chars always fit)."
+            ],
+            "type": "string"
+          },
+          {
+            "name": "end_time",
+            "docs": [
+              "Unix timestamp after which trading ends and resolution is allowed."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "q_yes",
+            "docs": [
+              "Total outstanding YES shares."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "q_no",
+            "docs": [
+              "Total outstanding NO shares."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "resolved",
+            "docs": [
+              "Whether the market has been resolved."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "winner",
+            "docs": [
+              "0 = unresolved, 1 = YES won, 2 = NO won."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "id",
+            "docs": [
+              "Market id, as passed to create_market (also in the PDA seeds)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "volume",
+            "docs": [
+              "Cumulative traded volume in lamports: sum of all LMSR buy costs",
+              "plus all LMSR sell proceeds."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "question",
+            "type": "string"
+          },
+          {
+            "name": "end_time",
+            "type": "i64"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketResolved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "winner",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Position",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "yes_shares",
+            "docs": [
+              "YES shares held by the user in this market."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "no_shares",
+            "docs": [
+              "NO shares held by the user in this market."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Trade",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "user",
+            "type": "pubkey"
+          },
+          {
+            "name": "outcome",
+            "type": "u8"
+          },
+          {
+            "name": "shares",
+            "type": "u64"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Lamports paid (buy) or received (sell)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "is_buy",
+            "type": "bool"
+          }
+        ]
+      }
+    }
+  ],
+  "constants": [
+    {
+      "name": "B_LAMPORTS",
+      "docs": [
+        "LMSR liquidity parameter b, in lamports (0.1 SOL)."
+      ],
+      "type": "u64",
+      "value": "100000000"
+    },
+    {
+      "name": "MARKET_SEED",
+      "docs": [
+        "PDA seed for a market account."
+      ],
+      "type": "bytes",
+      "value": "[109, 97, 114, 107, 101, 116]"
+    },
+    {
+      "name": "OUTCOME_NO",
+      "docs": [
+        "Outcome: NO."
+      ],
+      "type": "u8",
+      "value": "2"
+    },
+    {
+      "name": "OUTCOME_YES",
+      "docs": [
+        "Outcome: YES."
+      ],
+      "type": "u8",
+      "value": "1"
+    },
+    {
+      "name": "POSITION_SEED",
+      "docs": [
+        "PDA seed for a position account."
+      ],
+      "type": "bytes",
+      "value": "[112, 111, 115, 105, 116, 105, 111, 110]"
+    },
+    {
+      "name": "SUBSIDY_LAMPORTS",
+      "docs": [
+        "Subsidy the market creator seeds at creation: b * ln(2) lamports.",
+        "100_000_000 * 0.6931471805599453 = 69_314_718.0559... -> 69_314_718."
+      ],
+      "type": "u64",
+      "value": "69314718"
+    },
+    {
+      "name": "WINNER_UNRESOLVED",
+      "docs": [
+        "Winner value while the market is unresolved."
+      ],
+      "type": "u8",
+      "value": "0"
+    }
+  ]
+}

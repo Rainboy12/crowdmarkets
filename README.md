@@ -11,6 +11,7 @@ market creator resolves the outcome. Built with Anchor.
 - **IDL:** [`target/idl/crowdmarkets.json`](target/idl/crowdmarkets.json)
   (regenerate with `anchor build`)
 - **Program source:** [`programs/crowdmarkets/`](programs/crowdmarkets/)
+- **Live demo:** https://rainboy12.github.io/crowdmarkets/
 
 > Devnet only. Never mainnet, never real funds.
 
@@ -33,7 +34,7 @@ Liquidity parameter `b = 100_000_000` lamports (0.1 SOL).
 
 | Account | PDA seeds | Fields |
 | --- | --- | --- |
-| `Market` | `["market", creator, id.to_le_bytes()]` | `creator: Pubkey`, `question: String` (max 200 chars), `end_time: i64` (unix), `q_yes: u64`, `q_no: u64`, `resolved: bool`, `winner: u8` (0 = unresolved, 1 = YES, 2 = NO) |
+| `Market` | `["market", creator, id.to_le_bytes()]` | `creator: Pubkey`, `question: String` (max 200 chars), `end_time: i64` (unix), `q_yes: u64`, `q_no: u64`, `resolved: bool`, `winner: u8` (0 = unresolved, 1 = YES, 2 = NO), `id: u64`, `volume: u64` (cumulative traded volume, lamports) |
 | `Position` | `["position", market, user]` | `yes_shares: u64`, `no_shares: u64` |
 
 ### Instructions
@@ -41,8 +42,8 @@ Liquidity parameter `b = 100_000_000` lamports (0.1 SOL).
 | Instruction | Args | Rules |
 | --- | --- | --- |
 | `create_market` | `question: String, end_time: i64, id: u64` | Question non-empty, ≤ 200 chars; `end_time` in the future; creator pays the 69,314,718-lamport subsidy into the market PDA. |
-| `buy` | `outcome: u8 (1=YES, 2=NO), shares: u64` | User pays the LMSR cost to the PDA; position gains shares. Rejected after `end_time` or after resolution. |
-| `sell` | `outcome: u8, shares: u64` | Reverse of buy; user receives the LMSR refund from the PDA. Rejected after resolution (allowed after `end_time` while unresolved). |
+| `buy` | `outcome: u8 (1=YES, 2=NO), shares: u64` | User pays the LMSR cost to the PDA; position gains shares; `volume += cost`. Rejected after `end_time` or after resolution. |
+| `sell` | `outcome: u8, shares: u64` | Reverse of buy; user receives the LMSR refund from the PDA; `volume += refund`. Rejected after resolution (allowed after `end_time` while unresolved). |
 | `resolve` | `winner: u8 (1=YES, 2=NO)` | Only the creator, only at/after `end_time`. Sets `resolved = true`. |
 | `claim` | — | After resolution. Winners get `winning_shares * (vault_balance / total_winning_shares)` where `vault_balance` is the market PDA balance minus its rent-exempt minimum (the rent stays so the account survives for later claimants). Losers get 0 but their position is zeroed. A second claim fails (`AlreadyClaimed`). |
 
@@ -69,6 +70,50 @@ Error codes (see the IDL `errors` section): `InvalidOutcome`, `ZeroShares`,
 - One share is one unit in the program; the UI chooses the granularity
   (e.g. display prices per share in lamports, or scale shares 1:1_000_000
   to SOL — the program does not care).
+
+## Frontend
+
+- Vite + React 19 + TypeScript
+- `@solana/web3.js` + `@solana/wallet-adapter-react` (Phantom, Solflare)
+- Devnet only — RPC defaults to `https://api.devnet.solana.com`
+  (override with `VITE_RPC_URL`; never mainnet)
+
+### Run locally
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+### Mock-first architecture
+
+All chain interaction goes through **one module**: `app/src/lib/marketClient.ts`
+(`listMarkets`, `getMarket`, `getPosition`, `createMarket`, `buy`, `sell`,
+`resolve`, `claim`, plus LMSR price helpers in `app/src/lib/lmsr.ts`).
+
+- `mockClient.ts` — in-memory mock with realistic seed markets, persisted to
+  localStorage. Clearly labeled "MOCK MODE" in the UI. Kept in the repo as the
+  offline demo; do not delete.
+- `realClient.ts` — real on-chain client (manual web3.js v3 instructions, no
+  Anchor dependency; discriminators read from `src/lib/idl/crowdmarkets.json`,
+  PDAs via `@solana/addresses`). Ready, but the program is NOT deployed to
+  devnet yet — the live site stays on mock until it is.
+- Flip with `VITE_USE_MOCK` (`true` = mock, `false` = on-chain) +
+  `VITE_PROGRAM_ID=846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`. Default is
+  mock unless `VITE_PROGRAM_ID` is set.
+
+### Deploy (GitHub Pages)
+
+```bash
+cd app
+npm run build        # static build -> app/dist
+npm run deploy       # publishes dist/ to the gh-pages branch
+```
+
+`vite.config.ts` sets `base: '/crowdmarkets/'` for GitHub Pages project hosting.
+`gh-pages` is a devDependency; deployment is done from this repo's `frontend`
+branch via `gh-pages -d dist`.
 
 ## Development
 
@@ -152,4 +197,9 @@ programs/crowdmarkets/
   tests/test_e2e.rs              # LiteSVM full-lifecycle test
 scripts/e2e-devnet.mjs           # real-transaction devnet test
 target/idl/crowdmarkets.json     # generated IDL (committed for the frontend)
+app/                             # Vite + React + TS frontend (GitHub Pages)
+  src/lib/marketClient.ts        # single chain-access interface
+  src/lib/mockClient.ts          # mock implementation (offline demo)
+  src/lib/realClient.ts          # real on-chain client (web3.js v3)
+  src/lib/idl/crowdmarkets.json  # IDL copy for the frontend
 ```
