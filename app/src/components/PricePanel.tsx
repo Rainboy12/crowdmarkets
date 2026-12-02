@@ -1,4 +1,4 @@
-import { formatUsd, formatUsdCompact, hasApiKey, useCoinPrices } from '../lib/coingecko';
+import { formatUsd, formatUsdCompact, useCoinPrices } from '../lib/coingecko';
 
 function timeAgo(ts: number): string {
   if (!ts) return '';
@@ -40,7 +40,7 @@ export function PricePanel() {
         <div className="notice err" style={{ margin: '12px 0 0' }}>
           CoinGecko data is unavailable right now
           {result.rateLimited
-            ? ' — the free tier rate limit was hit (no API key set).'
+            ? ' — the free tier rate limit was hit.'
             : ` — ${result.error ?? 'network error'}.`}
           {' '}Prediction markets below still work on-chain.{' '}
           <button className="back" onClick={refresh} style={{ marginTop: 0 }}>
@@ -71,11 +71,13 @@ export function PricePanel() {
           </div>
           {result.source === 'cache' && (
             <p className="small muted" style={{ margin: '10px 0 0' }}>
-              Showing last-known prices
-              {result.rateLimited
-                ? ' because the CoinGecko free tier rate limit was hit'
-                : ' while CoinGecko is unreachable'}
-              {hasApiKey() ? '.' : ' — set COINGECKO_API_KEY for a higher limit.'}
+              {result.seeded
+                ? 'Prices seeded at build time from CoinGecko Pro API; live refresh follows within 60 seconds.'
+                : `Showing last-known prices${
+                    result.rateLimited
+                      ? ' because the CoinGecko free tier rate limit was hit'
+                      : ' while CoinGecko is unreachable'
+                  }.`}
             </p>
           )}
           <p className="small muted" style={{ margin: '10px 0 0' }}>

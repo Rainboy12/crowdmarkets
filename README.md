@@ -151,10 +151,12 @@ question bets on a price level. Prices are display-only and never touch a
 transaction; if CoinGecko is down or rate-limited, the on-chain markets
 keep working and the panel shows last-known prices with a clear note.
 
-- Optional key: set `COINGECKO_API_KEY` (free demo key) in `app/.env` —
-  sent as the `x-cg-demo-api-key` header for a higher rate limit. Without
-  it the public endpoint is used as-is. **No key is ever hardcoded or
-  committed** (`.env` is gitignored; see `app/.env.example`).
+- No API key in the browser: the live panel uses the public CoinGecko
+  endpoint only. First-paint prices come from a build-time seed
+  (`app/src/lib/cg-seed.json`, fetched from the CoinGecko Pro API by
+  `app/scripts/fetch-cg-seed.mjs`); the Pro key is used only by that script
+  on the build machine and is never bundled or committed. **No key is ever
+  hardcoded or committed** (see `app/.env.example`).
 - Every screen showing CoinGecko data carries the text
   "Data by CoinGecko API" (required by the hackathon rules).
 

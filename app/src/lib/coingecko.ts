@@ -4,17 +4,20 @@
 // so traders see resolution context (e.g. BTC vs the $100,000 level)
 // next to the on-chain LMSR prices.
 //
-// Endpoints (public, no auth required):
+// Endpoints (PUBLIC only, no auth, no API key in the browser):
 //   GET /coins/markets  — price, 24h change, 24h volume, market cap
 //   GET /simple/price  — lightweight fallback if /coins/markets fails
 //
-// API key (optional): set COINGECKO_API_KEY (or VITE_COINGECKO_API_KEY) to a
-// free CoinGecko *demo* API key and it is sent as the `x-cg-demo-api-key`
-// header, which raises the rate limit. The key is NEVER hardcoded here;
-// without one the app falls back gracefully to the public endpoint and
-// shows a clear rate-limit note when the free tier throttles us.
+// First paint comes from a build-time seed (src/lib/cg-seed.json), fetched
+// from the CoinGecko PRO API by scripts/fetch-cg-seed.mjs and bundled as
+// plain price data. The Pro API key is used ONLY by that script, on the
+// build machine — it is never sent to the browser, never bundled, never
+// committed (a leaked key disqualifies the Long Tail entry). Seeded prices
+// are shown with the "Cached" badge and their real fetch age, then replaced
+// by a live public-endpoint fetch within 60 seconds.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import seedData from './cg-seed.json';
 
 const API_BASE = 'https://api.coingecko.com/api/v3';
 const CACHE_KEY = 'crowdmarkets:cg-prices-v1';
@@ -54,20 +57,33 @@ export interface PriceResult {
   fetchedAt: number;
   stale: boolean;
   error: string | null;
+  /** true when the shown data is the build-time seed (not a live fetch). */
+  seeded: boolean;
 }
 
-function apiKey(): string {
-  const env = import.meta.env as Record<string, string | undefined>;
-  return (env.COINGECKO_API_KEY ?? env.VITE_COINGECKO_API_KEY ?? '').trim();
+interface SeedFile {
+  source: string;
+  endpoint: string;
+  fetchedAt: number;
+  prices: CoinPrice[];
 }
 
-export function hasApiKey(): boolean {
-  return apiKey() !== '';
-}
+/**
+ * Build-time seed, fetched from the CoinGecko Pro API by
+ * scripts/fetch-cg-seed.mjs. Price data only — no key, no secret.
+ */
+const seed = seedData as SeedFile;
 
-function headers(): HeadersInit {
-  const key = apiKey();
-  return key ? { 'x-cg-demo-api-key': key } : {};
+function seedResult(): PriceResult {
+  return {
+    prices: seed.prices,
+    source: 'cache',
+    rateLimited: false,
+    fetchedAt: seed.fetchedAt,
+    stale: true,
+    error: null,
+    seeded: true,
+  };
 }
 
 function readCache(): { fetchedAt: number; prices: CoinPrice[] } | null {
@@ -123,7 +139,7 @@ async function fetchMarkets(signal: AbortSignal): Promise<CoinPrice[]> {
   const url =
     `${API_BASE}/coins/markets?vs_currency=usd&ids=${ids}` +
     `&price_change_percentage=24h&per_page=10&page=1`;
-  const res = await fetch(url, { headers: headers(), signal });
+  const res = await fetch(url, { signal });
   if (res.status === 429) {
     const err = new Error('CoinGecko rate limit (HTTP 429)');
     (err as Error & { rateLimited?: boolean }).rateLimited = true;
@@ -141,7 +157,7 @@ async function fetchSimple(signal: AbortSignal): Promise<CoinPrice[]> {
   const url =
     `${API_BASE}/simple/price?ids=${ids}&vs_currencies=usd` +
     `&include_24hr_change=true&include_24hr_vol=true`;
-  const res = await fetch(url, { headers: headers(), signal });
+  const res = await fetch(url, { signal });
   if (res.status === 429) {
     const err = new Error('CoinGecko rate limit (HTTP 429)');
     (err as Error & { rateLimited?: boolean }).rateLimited = true;
@@ -176,7 +192,15 @@ export async function fetchCoinPrices(signal?: AbortSignal): Promise<PriceResult
     }
     const fetchedAt = Date.now();
     writeCache(prices, fetchedAt);
-    return { prices, source: 'live', rateLimited: false, fetchedAt, stale: false, error: null };
+    return {
+      prices,
+      source: 'live',
+      rateLimited: false,
+      fetchedAt,
+      stale: false,
+      error: null,
+      seeded: false,
+    };
   } catch (e) {
     const rateLimited = (e as Error & { rateLimited?: boolean }).rateLimited === true;
     const cached = readCache();
@@ -188,6 +212,15 @@ export async function fetchCoinPrices(signal?: AbortSignal): Promise<PriceResult
         fetchedAt: cached.fetchedAt,
         stale: true,
         error: e instanceof Error ? e.message : String(e),
+        seeded: false,
+      };
+    }
+    // Last resort: the build-time seed bundled with the app.
+    if (seed.prices.length > 0) {
+      return {
+        ...seedResult(),
+        rateLimited,
+        error: e instanceof Error ? e.message : String(e),
       };
     }
     return {
@@ -197,6 +230,7 @@ export async function fetchCoinPrices(signal?: AbortSignal): Promise<PriceResult
       fetchedAt: Date.now(),
       stale: false,
       error: e instanceof Error ? e.message : String(e),
+      seeded: false,
     };
   }
 }
@@ -205,17 +239,7 @@ export async function fetchCoinPrices(signal?: AbortSignal): Promise<PriceResult
 let memCache: PriceResult | null = null;
 
 export function useCoinPrices(refreshMs: number = REFRESH_MS) {
-  const [result, setResult] = useState<PriceResult>(
-    () =>
-      memCache ?? {
-        prices: [],
-        source: 'unavailable',
-        rateLimited: false,
-        fetchedAt: 0,
-        stale: false,
-        error: null,
-      },
-  );
+  const [result, setResult] = useState<PriceResult>(() => memCache ?? seedResult());
   const [refreshing, setRefreshing] = useState(false);
   const timer = useRef<number | null>(null);
 

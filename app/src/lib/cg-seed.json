@@ -1,0 +1,43 @@
+{
+  "source": "coingecko-pro",
+  "endpoint": "/coins/markets",
+  "fetchedAt": 1796245056113,
+  "prices": [
+    {
+      "id": "bitcoin",
+      "symbol": "BTC",
+      "name": "Bitcoin",
+      "priceUsd": 59639,
+      "change24h": -1.33843,
+      "volume24h": 24632294812,
+      "marketCap": 1199884195294
+    },
+    {
+      "id": "ethereum",
+      "symbol": "ETH",
+      "name": "Ethereum",
+      "priceUsd": 1674.16,
+      "change24h": -0.558,
+      "volume24h": 8433126127,
+      "marketCap": 204696685678
+    },
+    {
+      "id": "solana",
+      "symbol": "SOL",
+      "name": "Solana",
+      "priceUsd": 72.57,
+      "change24h": -1.26041,
+      "volume24h": 2240374278,
+      "marketCap": 43011191563
+    },
+    {
+      "id": "jupiter-exchange-solana",
+      "symbol": "JUP",
+      "name": "Jupiter",
+      "priceUsd": 0.237407,
+      "change24h": -3.20333,
+      "volume24h": 38858615,
+      "marketCap": 788305405
+    }
+  ]
+}
