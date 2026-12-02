@@ -1,0 +1,17 @@
+.anchor
+.DS_Store
+target
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+.surfpool
+
+# Never commit keypairs, wallets, or secrets.
+/target/deploy/*-keypair.json
+*-keypair.json
+*-wallet.json
+**/*.pem
+.env
+.env.*
+!.env.example

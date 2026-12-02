@@ -1,0 +1,155 @@
+# CrowdMarkets
+
+Solana prediction markets for the **Solana Foundation Perps and Prediction
+Markets hackathon** (deadline Wed 9 Dec 2026 04:00 WIB).
+
+Users trade YES/NO shares on a question. Prices come from an LMSR automated
+market maker, everything settles in native SOL (no SPL tokens), and the
+market creator resolves the outcome. Built with Anchor.
+
+- **Program ID (devnet):** `846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`
+- **IDL:** [`target/idl/crowdmarkets.json`](target/idl/crowdmarkets.json)
+  (regenerate with `anchor build`)
+- **Program source:** [`programs/crowdmarkets/`](programs/crowdmarkets/)
+
+> Devnet only. Never mainnet, never real funds.
+
+## How it works
+
+### LMSR pricing
+
+Liquidity parameter `b = 100_000_000` lamports (0.1 SOL).
+
+- Cost function: `C(q_yes, q_no) = b * ln(exp(q_yes/b) + exp(q_no/b))`
+- YES price: `exp(q_yes/b) / (exp(q_yes/b) + exp(q_no/b))`
+- A buy of Δ shares costs `ceil(C(q+Δ) - C(q))` lamports; a sell refunds
+  `floor(C(q) - C(q-Δ))`. Math is `f64` with a log-sum-exp trick, so it stays
+  finite for any `u64` share count.
+- The creator seeds a subsidy of `b * ln(2) = 69_314_718` lamports into the
+  market PDA at creation. The PDA itself is the SOL vault: it holds the rent,
+  the subsidy, and all trade proceeds.
+
+### Accounts
+
+| Account | PDA seeds | Fields |
+| --- | --- | --- |
+| `Market` | `["market", creator, id.to_le_bytes()]` | `creator: Pubkey`, `question: String` (max 200 chars), `end_time: i64` (unix), `q_yes: u64`, `q_no: u64`, `resolved: bool`, `winner: u8` (0 = unresolved, 1 = YES, 2 = NO) |
+| `Position` | `["position", market, user]` | `yes_shares: u64`, `no_shares: u64` |
+
+### Instructions
+
+| Instruction | Args | Rules |
+| --- | --- | --- |
+| `create_market` | `question: String, end_time: i64, id: u64` | Question non-empty, ≤ 200 chars; `end_time` in the future; creator pays the 69,314,718-lamport subsidy into the market PDA. |
+| `buy` | `outcome: u8 (1=YES, 2=NO), shares: u64` | User pays the LMSR cost to the PDA; position gains shares. Rejected after `end_time` or after resolution. |
+| `sell` | `outcome: u8, shares: u64` | Reverse of buy; user receives the LMSR refund from the PDA. Rejected after resolution (allowed after `end_time` while unresolved). |
+| `resolve` | `winner: u8 (1=YES, 2=NO)` | Only the creator, only at/after `end_time`. Sets `resolved = true`. |
+| `claim` | — | After resolution. Winners get `winning_shares * (vault_balance / total_winning_shares)` where `vault_balance` is the market PDA balance minus its rent-exempt minimum (the rent stays so the account survives for later claimants). Losers get 0 but their position is zeroed. A second claim fails (`AlreadyClaimed`). |
+
+Events emitted: `MarketCreated`, `Trade` (buy/sell), `MarketResolved`, `Claimed`.
+
+Error codes (see the IDL `errors` section): `InvalidOutcome`, `ZeroShares`,
+`InvalidQuestion`, `EndTimeInPast`, `MarketEnded`, `MarketResolved`,
+`MarketNotResolved`, `ResolveTooEarly`, `InvalidWinner`,
+`InsufficientShares`, `AlreadyClaimed`, `ArithmeticError`,
+`NoWinningShares`.
+
+### Frontend contract
+
+- Read the IDL at `target/idl/crowdmarkets.json` — it carries every
+  instruction, account layout, error, event, and constant
+  (`B_LAMPORTS = 100_000_000`, `SUBSIDY_LAMPORTS = 69_314_718`).
+- Derive PDAs with the seeds above. `id` is a per-creator `u64` market
+  number (use an incrementing counter or a timestamp; collisions just fail
+  the `create_market` tx because the PDA already exists).
+- Client-side price/cost preview: implement the same `C(q)` in JS —
+  `b * (m + ln(exp(qy/b - m) + exp(qn/b - m)))` with `m = max(qy, qn)/b` —
+  or read `q_yes`/`q_no` from the `Market` account and quote `ceil`/`floor`
+  exactly as the program does.
+- One share is one unit in the program; the UI chooses the granularity
+  (e.g. display prices per share in lamports, or scale shares 1:1_000_000
+  to SOL — the program does not care).
+
+## Development
+
+### Toolchain (verified on this repo)
+
+- Rust 1.89.0 (pinned by `rust-toolchain.toml`; `rustup` installs it)
+- Solana CLI 4.4.2 (Agave) — install the prebuilt release from
+  `https://release.anza.xyz/stable/install`
+- Anchor CLI 1.2.2 — prebuilt binary from the Anchor releases
+  (`anchor-1.2.2-x86_64-unknown-linux-gnu`)
+
+```sh
+# Rust
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+# Solana CLI (release.solana.com is blocked behind some proxies; Anza's host works)
+curl -sSfL -o /tmp/anza-install.sh https://release.anza.xyz/stable/install && sh /tmp/anza-install.sh
+# Anchor CLI (prebuilt)
+curl -sSL -o ~/.local/bin/anchor https://github.com/otter-sec/anchor/releases/download/v1.2.2/anchor-1.2.2-x86_64-unknown-linux-gnu
+chmod +x ~/.local/bin/anchor
+
+export PATH="$HOME/.local/bin:$HOME/.local/share/solana/install/active_release/bin:$HOME/.cargo/bin:$PATH"
+cargo --version && solana --version && anchor --version
+```
+
+Notes from getting this running:
+
+- Anchor 1.2.2 needs the `init-if-needed` cargo feature on `anchor-lang`
+  for `init_if_needed` accounts, and its `CpiContext::new` takes the program
+  ID `Pubkey` (not an `AccountInfo`) as the first argument.
+- `#[constant]` does not support `usize` — keep such constants plain.
+- `anchor build` downloads ~370 crates on first run; if the proxy stalls
+  it, retry with `CARGO_NET_RETRY=10` — cargo resumes incrementally.
+
+### Build, test, deploy (devnet)
+
+```sh
+anchor build            # -> target/deploy/crowdmarkets.so, target/idl/crowdmarkets.json
+cargo test -p crowdmarkets
+#   6 LMSR unit tests + 1 full-lifecycle LiteSVM test
+#   (create -> buy YES/NO -> sell -> warp past end -> resolve -> claim ->
+#    double-claim rejected). No validator needed; `anchor test` runs the same
+#   suite but also tries to deploy to the configured cluster first.
+
+solana config set --url devnet
+solana-keygen new -o ~/.config/solana/id.json   # devnet wallet
+solana airdrop 2                                # 2 SOL from the devnet faucet
+anchor deploy                                   # uses target/deploy/crowdmarkets-keypair.json
+```
+
+The program keypair lives at `target/deploy/crowdmarkets-keypair.json`
+(gitignored) and must match the `declare_id!` in
+`programs/crowdmarkets/src/lib.rs` (`846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`).
+
+### Devnet end-to-end test (real transactions)
+
+```sh
+node scripts/e2e-devnet.mjs [market-id]   # default market id 1
+```
+
+Creates a 90-second market, buys YES/NO, sells some YES, waits for
+`end_time`, resolves YES, claims the winner and the loser, and checks that a
+double claim fails. Prints every transaction signature with its Solana
+Explorer (devnet) link and asserts on-chain state at each step. Requires the
+program deployed and the wallet funded (a market creation costs the
+69,314,718-lamport subsidy plus rent; a deploy costs ~1.5–2 SOL for the
+program account).
+
+## Repo layout
+
+```text
+Anchor.toml                      # cluster = devnet, program ids
+Cargo.toml                       # workspace (programs/*)
+programs/crowdmarkets/
+  src/
+    lib.rs                       # program entrypoint + declare_id
+    constants.rs                 # b, subsidy, seeds, outcome codes
+    state.rs                     # Market + Position accounts
+    error.rs                     # ErrorCode
+    lmsr.rs                      # LMSR cost/price math + unit tests
+    instructions/                # create_market, buy, sell, resolve, claim
+  tests/test_e2e.rs              # LiteSVM full-lifecycle test
+scripts/e2e-devnet.mjs           # real-transaction devnet test
+target/idl/crowdmarkets.json     # generated IDL (committed for the frontend)
+```

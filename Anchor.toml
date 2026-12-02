@@ -1,0 +1,22 @@
+skip_local_validator = true
+
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+crowdmarkets = "846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt"
+
+[programs.devnet]
+crowdmarkets = "846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]
