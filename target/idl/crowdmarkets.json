@@ -542,6 +542,21 @@
               "0 = unresolved, 1 = YES won, 2 = NO won."
             ],
             "type": "u8"
+          },
+          {
+            "name": "id",
+            "docs": [
+              "Market id, as passed to create_market (also in the PDA seeds)."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "volume",
+            "docs": [
+              "Cumulative traded volume in lamports: sum of all LMSR buy costs",
+              "plus all LMSR sell proceeds."
+            ],
+            "type": "u64"
           }
         ]
       }

@@ -36,7 +36,7 @@ pub fn handle_create_market(
     ctx: Context<CreateMarket>,
     question: String,
     end_time: i64,
-    _id: u64,
+    id: u64,
 ) -> Result<()> {
     let char_count = question.chars().count();
     require!(
@@ -55,6 +55,8 @@ pub fn handle_create_market(
     market.q_no = 0;
     market.resolved = false;
     market.winner = WINNER_UNRESOLVED;
+    market.id = id;
+    market.volume = 0;
 
     // Creator seeds the LMSR subsidy into the market PDA vault.
     let cpi_ctx = CpiContext::new(
@@ -71,7 +73,7 @@ pub fn handle_create_market(
         creator: ctx.accounts.creator.key(),
         question,
         end_time,
-        id: _id,
+        id,
     });
 
     Ok(())

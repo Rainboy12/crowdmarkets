@@ -19,6 +19,11 @@ pub struct Market {
     pub resolved: bool,
     /// 0 = unresolved, 1 = YES won, 2 = NO won.
     pub winner: u8,
+    /// Market id, as passed to create_market (also in the PDA seeds).
+    pub id: u64,
+    /// Cumulative traded volume in lamports: sum of all LMSR buy costs
+    /// plus all LMSR sell proceeds.
+    pub volume: u64,
 }
 
 #[account]

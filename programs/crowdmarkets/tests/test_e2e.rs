@@ -107,6 +107,9 @@ fn full_market_lifecycle() {
     assert_eq!(m.question, "Will SOL close above $300 by Jan 2027?");
     assert_eq!(m.end_time, end_time);
     assert!(!m.resolved && m.winner == 0 && m.q_yes == 0 && m.q_no == 0);
+    // New fields: id is stored from the create_market arg, volume starts at 0.
+    assert_eq!(m.id, MARKET_ID);
+    assert_eq!(m.volume, 0);
     // Vault holds rent + subsidy.
     let vault = svm.get_balance(&market).unwrap();
     assert!(vault >= SUBSIDY, "vault {vault} < subsidy {SUBSIDY}");
@@ -124,6 +127,8 @@ fn full_market_lifecycle() {
     send(&mut svm, &creator, &[&creator], vec![ix]).unwrap_err();
 
     // --- buy YES 100_000_000 shares (creator) ---
+    // Exact LMSR cost = vault growth (fees go to validators, not the vault).
+    let vault_before = svm.get_balance(&market).unwrap();
     let ix = Instruction {
         program_id: PROGRAM_ID,
         accounts: crowdmarkets::accounts::Buy {
@@ -143,8 +148,12 @@ fn full_market_lifecycle() {
     assert!(!res.logs.is_empty(), "expected program logs");
     assert_eq!(read_market(&svm, &market).q_yes, 100_000_000);
     assert_eq!(read_position(&svm, &creator_pos).yes_shares, 100_000_000);
+    // Volume accumulates the paid LMSR cost.
+    let cost_yes = svm.get_balance(&market).unwrap() - vault_before;
+    assert_eq!(read_market(&svm, &market).volume, cost_yes);
 
     // --- buy NO 50_000_000 shares (trader) ---
+    let vault_before = svm.get_balance(&market).unwrap();
     let ix = Instruction {
         program_id: PROGRAM_ID,
         accounts: crowdmarkets::accounts::Buy {
@@ -164,6 +173,9 @@ fn full_market_lifecycle() {
     let m = read_market(&svm, &market);
     assert_eq!((m.q_yes, m.q_no), (100_000_000, 50_000_000));
     assert_eq!(read_position(&svm, &trader_pos).no_shares, 50_000_000);
+    // Volume accumulates across buys: cost_yes + cost_no.
+    let cost_no = svm.get_balance(&market).unwrap() - vault_before;
+    assert_eq!(m.volume, cost_yes + cost_no);
 
     // --- invalid buy: bad outcome, zero shares ---
     for (outcome, shares) in [(3u8, 1u64), (1u8, 0u64)] {
@@ -182,6 +194,8 @@ fn full_market_lifecycle() {
     }
 
     // --- sell 40_000_000 YES (creator keeps 60M) ---
+    // Exact LMSR refund = vault shrinkage.
+    let vault_before = svm.get_balance(&market).unwrap();
     let ix = Instruction {
         program_id: PROGRAM_ID,
         accounts: crowdmarkets::accounts::Sell {
@@ -200,6 +214,9 @@ fn full_market_lifecycle() {
     let m = read_market(&svm, &market);
     assert_eq!((m.q_yes, m.q_no), (60_000_000, 50_000_000));
     assert_eq!(read_position(&svm, &creator_pos).yes_shares, 60_000_000);
+    // Volume accumulates across buy + sell: both costs plus the refund.
+    let refund_yes = vault_before - svm.get_balance(&market).unwrap();
+    assert_eq!(m.volume, cost_yes + cost_no + refund_yes);
 
     // --- oversell must fail ---
     let ix = Instruction {

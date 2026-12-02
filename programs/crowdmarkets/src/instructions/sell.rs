@@ -34,6 +34,12 @@ pub fn handle_sell(ctx: Context<Sell>, outcome: u8, shares: u64) -> Result<()> {
     // LMSR refund, rounded DOWN.
     let refund = lmsr::sell_refund(market.q_yes, market.q_no, outcome, shares);
 
+    // Volume accumulates the received LMSR proceeds.
+    market.volume = market
+        .volume
+        .checked_add(refund)
+        .ok_or(ErrorCode::ArithmeticError)?;
+
     match outcome {
         OUTCOME_YES => {
             require!(

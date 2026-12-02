@@ -50,6 +50,12 @@ pub fn handle_buy(ctx: Context<Buy>, outcome: u8, shares: u64) -> Result<()> {
     // LMSR cost, rounded UP.
     let cost = lmsr::buy_cost(market.q_yes, market.q_no, outcome, shares);
 
+    // Volume accumulates the paid LMSR cost.
+    market.volume = market
+        .volume
+        .checked_add(cost)
+        .ok_or(ErrorCode::ArithmeticError)?;
+
     // User pays the cost into the market PDA vault.
     let cpi_ctx = CpiContext::new(
         ctx.accounts.system_program.key(),
