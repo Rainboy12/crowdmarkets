@@ -8,12 +8,44 @@ market maker, everything settles in native SOL (no SPL tokens), and the
 market creator resolves the outcome. Built with Anchor.
 
 - **Program ID (devnet):** `846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`
+- **Status: DEPLOYED LIVE on devnet 2 Dec 2026** — deploy tx
+  [`2ZahJxrEMyqRFpSAvDcCjMV5sBKD4hy4iJ5FbZbbaFzpWQ9D97BJEevcmBLts1nKtL6yb1exeHcaLb22Dx9Z9YtR`](https://explorer.solana.com/tx/2ZahJxrEMyqRFpSAvDcCjMV5sBKD4hy4iJ5FbZbbaFzpWQ9D97BJEevcmBLts1nKtL6yb1exeHcaLb22Dx9Z9YtR?cluster=devnet)
+  (slot 528595036). ProgramData
+  `3PuKYXRNWKnZy7oSY31CA8DKUSwnfVpj6RtYYuDo4Puj`.
+- **Live demo:** https://rainboy12.github.io/crowdmarkets/ — **on-chain mode**
+  (real devnet markets, no mock data).
+- **Demo video:** `demo-video/crowdmarkets-demo-vo.mp4` (150s, voiced) —
+  YouTube URL added at submission time.
 - **IDL:** [`target/idl/crowdmarkets.json`](target/idl/crowdmarkets.json)
-  (regenerate with `anchor build`)
 - **Program source:** [`programs/crowdmarkets/`](programs/crowdmarkets/)
 - **Live demo:** https://rainboy12.github.io/crowdmarkets/
 
 > Devnet only. Never mainnet, never real funds.
+
+## Live on devnet (verified 2 Dec 2026)
+
+End-to-end test `node scripts/e2e-devnet.mjs 1` — **ALL CHECKS PASSED** with
+real transactions on market 1, "Will SOL close above $300 by Jan 2027?"
+(PDA [`AeZbd3LPUQR35kFzwDqvxFWgo3btW3V1pK1myAEoThjT`](https://explorer.solana.com/address/AeZbd3LPUQR35kFzwDqvxFWgo3btW3V1pK1myAEoThjT?cluster=devnet)):
+
+| Step | Signature |
+| --- | --- |
+| create_market | [`46iF4x4BU2Q4evjhSUcYa7Lgm2pszP3mnsvx3jK7yWugDVmqpiKhTjGdNKcJ5uXsJTgT2EZQznEYA44KQFgk2ahR`](https://explorer.solana.com/tx/46iF4x4BU2Q4evjhSUcYa7Lgm2pszP3mnsvx3jK7yWugDVmqpiKhTjGdNKcJ5uXsJTgT2EZQznEYA44KQFgk2ahR?cluster=devnet) |
+| buy YES 100M shares | [`3nyoLYD7PziJrmcifPB26yNTBw3ugAYo4Y5XpNM889VwVKsPZmDcGjEP3qBzGWW6iVNnUBjWMzSQHN4NRS7eCcPW`](https://explorer.solana.com/tx/3nyoLYD7PziJrmcifPB26yNTBw3ugAYo4Y5XpNM889VwVKsPZmDcGjEP3qBzGWW6iVNnUBjWMzSQHN4NRS7eCcPW?cluster=devnet) |
+| buy NO 50M shares | [`4FZpwURGJdvpbXT8pqQcE5djPq9DxTuU1cpZ531Ae5PQGwrDwDgEwr2BMzzZUDtNfCxGsCsmzh1ridgmrcrhb8QZ`](https://explorer.solana.com/tx/4FZpwURGJdvpbXT8pqQcE5djPq9DxTuU1cpZ531Ae5PQGwrDwDgEwr2BMzzZUDtNfCxGsCsmzh1ridgmrcrhb8QZ?cluster=devnet) |
+| sell YES 40M shares | [`2bbarjt5nAQ4YKiXYhwKR6KLcxYqcS6ZmhqSAiMVgJPk8Q9XeDnVnVRQUrtrWzVAjRtTMRnd39wXRcY1A8bC2aEV`](https://explorer.solana.com/tx/2bbarjt5nAQ4YKiXYhwKR6KLcxYqcS6ZmhqSAiMVgJPk8Q9XeDnVnVRQUrtrWzVAjRtTMRnd39wXRcY1A8bC2aEV?cluster=devnet) |
+| resolve YES | [`2ZfJSndMiZhMSBtE7H2XKtkHrVWm7zGfv88Do3B7QZUaZRhjBuVTbcXxtK5DdGuHkxtnCZX4VN2RoATKbWannqjK`](https://explorer.solana.com/tx/2ZfJSndMiZhMSBtE7H2XKtkHrVWm7zGfv88Do3B7QZUaZRhjBuVTbcXxtK5DdGuHkxtnCZX4VN2RoATKbWannqjK?cluster=devnet) |
+| claim winner (124,434,667 lamports) | [`HjrqReNFJ2ko2rN4YUeLQ3Z6rZby9sZ9TtvuLCmobrEUjX9LjaNYNhrv3FHvi6ffJjK2oo9a4NB3eGNGkhzPeev`](https://explorer.solana.com/tx/HjrqReNFJ2ko2rN4YUeLQ3Z6rZby9sZ9TtvuLCmobrEUjX9LjaNYNhrv3FHvi6ffJjK2oo9a4NB3eGNGkhzPeev?cluster=devnet) |
+| claim loser (0) | [`5xst9hUjNeH8fyaGsvoVJ2ztgfQaxiCD6BzKwwka4SZHNDdv39LavUFPxzYnSMtyG1vdZWKzcnVvYpJ2E4PFR49k`](https://explorer.solana.com/tx/5xst9hUjNeH8fyaGsvoVJ2ztgfQaxiCD6BzKwwka4SZHNDdv39LavUFPxzYnSMtyG1vdZWKzcnVvYpJ2E4PFR49k?cluster=devnet) |
+
+Negative paths all rejected on-chain as designed: resolve before `end_time`,
+invalid outcome, buy after `end_time`, resolve by non-creator, double claim.
+
+Live demo market 2, "Will BTC close above $100,000 by Jan 2027?" (PDA
+[`DPVamqi8TjoyXtx6JtMjriFH6v4FNy2m1yBkYRxMJBvB`](https://explorer.solana.com/address/DPVamqi8TjoyXtx6JtMjriFH6v4FNy2m1yBkYRxMJBvB?cluster=devnet),
+ends 3 Dec 2026 07:53 WIB): created
+[`3tShk64Wi995Eafs5SAudG7PJTcquaGKYrgudW8z855nmkxYHNLupiq7RzTPDviLf9VCBsMTUU3pzxKNTuT7WKiN`](https://explorer.solana.com/tx/3tShk64Wi995Eafs5SAudG7PJTcquaGKYrgudW8z855nmkxYHNLupiq7RzTPDviLf9VCBsMTUU3pzxKNTuT7WKiN?cluster=devnet),
+YES 62.2% / NO 37.8%, Vol 0.0781 SOL.
 
 ## How it works
 
@@ -97,8 +129,9 @@ All chain interaction goes through **one module**: `app/src/lib/marketClient.ts`
   offline demo; do not delete.
 - `realClient.ts` — real on-chain client (manual web3.js v3 instructions, no
   Anchor dependency; discriminators read from `src/lib/idl/crowdmarkets.json`,
-  PDAs via `@solana/addresses`). Ready, but the program is NOT deployed to
-  devnet yet — the live site stays on mock until it is.
+  PDAs via `@solana/addresses`). **LIVE since 2 Dec 2026**: the program is
+  deployed on devnet and the site runs in on-chain mode by default
+  (`VITE_USE_MOCK=false` + `VITE_PROGRAM_ID` at build time).
 - Flip with `VITE_USE_MOCK` (`true` = mock, `false` = on-chain) +
   `VITE_PROGRAM_ID=846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`. Default is
   mock unless `VITE_PROGRAM_ID` is set.
