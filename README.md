@@ -136,6 +136,28 @@ All chain interaction goes through **one module**: `app/src/lib/marketClient.ts`
   `VITE_PROGRAM_ID=846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`. Default is
   mock unless `VITE_PROGRAM_ID` is set.
 
+### Market Prices — CoinGecko API (Long Tail hackathon)
+
+Also entered in the **Long Tail hackathon** (Superteam × CoinGecko API,
+1–15 Dec 2026, **Trading and Financial Markets** track, submissions close
+16 Dec 2026 06:59 WIB). The new feature is a **"Market Prices" panel**
+(`app/src/lib/coingecko.ts` + `app/src/components/PricePanel.tsx`) that
+fetches live prices from the CoinGecko API (`/coins/markets`, with
+`/simple/price` as fallback) for BTC, ETH, SOL and JUP and shows them
+alongside the prediction markets — so traders see resolution context
+(e.g. BTC vs the $100,000 level) next to the on-chain LMSR prices. Each
+market detail page also shows a live "Resolution context" line when its
+question bets on a price level. Prices are display-only and never touch a
+transaction; if CoinGecko is down or rate-limited, the on-chain markets
+keep working and the panel shows last-known prices with a clear note.
+
+- Optional key: set `COINGECKO_API_KEY` (free demo key) in `app/.env` —
+  sent as the `x-cg-demo-api-key` header for a higher rate limit. Without
+  it the public endpoint is used as-is. **No key is ever hardcoded or
+  committed** (`.env` is gitignored; see `app/.env.example`).
+- Every screen showing CoinGecko data carries the text
+  "Data by CoinGecko API" (required by the hackathon rules).
+
 ### Deploy (GitHub Pages)
 
 ```bash

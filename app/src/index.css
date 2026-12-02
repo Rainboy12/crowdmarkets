@@ -129,3 +129,34 @@ input, select, textarea { font: inherit; color: var(--text); }
 .empty { color: var(--muted); text-align: center; padding: 48px 16px; }
 .loading { color: var(--muted); text-align: center; padding: 48px 16px; font-family: var(--mono); }
 .footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
+
+/* CoinGecko market prices panel */
+.price-panel { margin-top: 18px; }
+.price-panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.price-panel-head h2 { margin: 0; font-size: 18px; }
+.price-panel-head .spacer { flex: 1; }
+.price-refresh { padding: 6px 12px; font-size: 13px; }
+.badge-live { color: var(--accent); border-color: var(--accent); }
+.badge-cached { color: var(--warn); border-color: var(--warn); }
+.badge-limited { color: var(--no); border-color: var(--no); }
+.price-table { margin-top: 12px; }
+.price-row {
+  display: grid; grid-template-columns: 1.4fr 1fr 0.8fr 1.2fr; gap: 10px;
+  align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.price-row:last-child { border-bottom: none; }
+.price-coin b { font-family: var(--mono); }
+.price-value { text-align: right; font-size: 15px; }
+.price-chg { text-align: right; }
+.price-chg.up { color: var(--yes); }
+.price-chg.down { color: var(--no); }
+.price-vol { text-align: right; font-size: 13px; }
+@media (max-width: 640px) {
+  .price-row { grid-template-columns: 1fr 1fr; }
+  .price-value, .price-chg, .price-vol { text-align: left; }
+}
+.cg-attrib { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
+.cg-context { margin-top: 16px; }
+.cg-context h3 { font-size: 15px; }
+.cg-context .cg-attrib { margin-top: 8px; }

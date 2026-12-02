@@ -15,6 +15,7 @@ import {
 } from '../lib/lmsr';
 import type { Market, MarketClient, Outcome, Position } from '../lib/marketClient';
 import { marketStatus } from './MarketCard';
+import { formatUsd, resolutionContext, useCoinPrices } from '../lib/coingecko';
 
 const EXPLORER = 'https://explorer.solana.com';
 export const txUrl = (sig: string) => `${EXPLORER}/tx/${sig}?cluster=devnet`;
@@ -39,6 +40,7 @@ export function MarketDetail({
 }) {
   const { publicKey } = useWallet();
   const { connection } = useConnection();
+  const { result: cg } = useCoinPrices();
   const [market, setMarket] = useState<Market | null>(null);
   const [position, setPosition] = useState<Position | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,6 +91,13 @@ export function MarketDetail({
     const proceeds = sellProceeds(market.qYes, market.qNo, outcome, sharesLamports);
     return { label: 'You receive', amount: proceeds, avg: proceeds / sharesLamports };
   }, [market, mode, outcome, sharesLamports]);
+
+  // Live CoinGecko context for markets that bet on a price level
+  // (e.g. "Will BTC close above $100,000..."). Display-only.
+  const ctx = useMemo(
+    () => (market ? resolutionContext(market.question, cg.prices) : null),
+    [market, cg.prices],
+  );
 
   if (loading) return <div className="loading">Loading market…</div>;
   if (error || !market) {
@@ -165,6 +174,18 @@ export function MarketDetail({
           <span>Vol {formatLamportsShort(market.volumeLamports)}</span>
         </div>
       </div>
+
+      {ctx && (
+        <div className="card cg-context">
+          <h3 style={{ margin: '0 0 6px' }}>Resolution context · live</h3>
+          <div className="kv">
+            <span>{ctx.coin.symbol} price now</span>
+            <span>{formatUsd(ctx.coin.priceUsd)}</span>
+          </div>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>{ctx.text}</p>
+          <p className="cg-attrib">Data by CoinGecko API</p>
+        </div>
+      )}
 
       {notice && (
         <div className={`notice ${notice.kind}`}>

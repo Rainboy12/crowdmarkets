@@ -11,6 +11,7 @@ import { formatSol } from './lib/lmsr';
 import { MarketCard } from './components/MarketCard';
 import { MarketDetail } from './components/MarketDetail';
 import { CreateMarket } from './components/CreateMarket';
+import { PricePanel } from './components/PricePanel';
 
 const RPC_URL = import.meta.env.VITE_RPC_URL as string | undefined;
 const ENDPOINT = RPC_URL && RPC_URL.trim() !== '' ? RPC_URL : 'https://api.devnet.solana.com';
@@ -100,6 +101,7 @@ function Shell() {
 
       {view.name === 'list' && (
         <>
+          <PricePanel />
           <div className="toolbar">
             <h2>Prediction markets</h2>
             <div className="spacer" style={{ flex: 1 }} />
