@@ -32,8 +32,9 @@ All chain interaction goes through **one module**: `app/src/lib/marketClient.ts`
   offline demo; do not delete.
 - `realClient.ts` — real on-chain client (manual web3.js v3 instructions, no
   Anchor dependency; discriminators read from `src/lib/idl/crowdmarkets.json`,
-  PDAs via `@solana/addresses`). Ready, but the program is NOT deployed to
-  devnet yet — the live site stays on mock until it is.
+  PDAs via `@solana/addresses`). **LIVE since 2 Dec 2026**: the program is
+  deployed on devnet (`846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`) and the
+  site runs in on-chain mode (built with `VITE_USE_MOCK=false`).
 - Flip with `VITE_USE_MOCK` (`true` = mock, `false` = on-chain) +
   `VITE_PROGRAM_ID=846RAdtVtgmbKfp1Hym4JnZFSbxXyX3d8R4PNdD3kewt`. Default is
   mock unless `VITE_PROGRAM_ID` is set.
