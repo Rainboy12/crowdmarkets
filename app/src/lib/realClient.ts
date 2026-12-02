@@ -21,10 +21,11 @@
 //     lamport/rent values come back as bigint — decoders use DataView and
 //     Number() conversions throughout.
 //
-// Known on-chain limitations (program does not store these):
-//   - Market accounts store NO `id` (it lives only in the PDA seeds) and no
-//     volume counter, so listMarkets() reports id: 0 and volumeLamports: 0.
-//     createMarket() returns the real id (known from the call params).
+// Market accounts now store `id` (u64, as passed to create_market) and a
+// cumulative `volume` counter (u64 lamports: sum of all LMSR buy costs
+// plus all LMSR sell proceeds), so listMarkets() reports real ids and
+// volumes. createMarket() still returns the id from the call params.
+// Known on-chain limitation:
 //   - claim() pays the vault balance MINUS the market account's rent-exempt
 //     minimum (the rent stays locked so the account survives for later
 //     claimants). Payouts are computed from live on-chain state before
@@ -157,7 +158,8 @@ function accountDiscriminator(name: string): Uint8Array {
 /**
  * Market layout after the 8-byte discriminator:
  * creator pubkey (32), question string, end_time i64, q_yes u64, q_no u64,
- * resolved bool (1), winner u8 (1).
+ * resolved bool (1), winner u8 (1), id u64, volume u64.
+ * (id + volume appended after winner; all earlier offsets unchanged.)
  */
 export function decodeMarket(pubkey: string, data: Uint8Array): Market {
   const disc = accountDiscriminator('Market');
@@ -181,8 +183,11 @@ export function decodeMarket(pubkey: string, data: Uint8Array): Market {
   const resolved = data[o] === 1;
   o += 1;
   const winner = data[o] as 0 | 1 | 2;
-  // id + volume are NOT stored on-chain (see header note).
-  return { pubkey, id: 0, creator: creator.toBase58(), question, endTime, qYes, qNo, resolved, winner, volumeLamports: 0 };
+  o += 1;
+  const id = Number(view.getBigUint64(o, true));
+  o += 8;
+  const volumeLamports = Number(view.getBigUint64(o, true));
+  return { pubkey, id, creator: creator.toBase58(), question, endTime, qYes, qNo, resolved, winner, volumeLamports };
 }
 
 /** Position layout after the 8-byte discriminator: yes_shares u64, no_shares u64. */
@@ -322,7 +327,8 @@ export function createRealClient(deps: ClientDeps): MarketClient {
             winner: 0 as const,
             volumeLamports: 0,
           };
-      // The program does not store id — restore the one from the call.
+      // decodeMarket now reads the stored id; keep the call param as a
+      // belt-and-braces fallback (identical value).
       return { market: { ...decoded, id: params.id }, signature };
     },
 
